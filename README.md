@@ -1,27 +1,29 @@
 # Prescripto — Doctor Appointment Booking Platform
 
-A full-stack **MERN** healthcare appointment booking platform built as a three-app suite: a **Patient Portal** (`frontend/`), a dual **Admin & Doctor Dashboard** (`admin/`), and a **REST API Backend** (`backend/`).
+A full-stack **MERN** healthcare appointment booking platform built as a three-app suite: a **Patient Portal** (`frontend/`), a dual **Admin & Doctor Dashboard** (`admin/`), and a hardened **REST API Backend** (`backend/`).
 
 ---
 
-## Features
+## Key Features
 
 ### Patient Portal (`frontend/`)
-- Browse doctors by speciality (General Physician, Gynecologist, Dermatologist, Pediatrician, Neurologist, Gastroenterologist)
-- View doctor details and related doctors
-- Book and cancel appointment time slots
-- Manage personal profile and profile photo upload
-- Online payments and verification via **Stripe** and **Razorpay**
+- **Doctor Discovery:** Live search by name/speciality, **Available Only** filter, sort by fee or experience, URL query-param sync, shimmer loading skeletons, and empty states
+- **Smart Symptom Finder:** Interactive symptom-to-speciality triage modal recommending matching available doctors with one-click booking
+- **Appointment Booking & Receipts:** Browse time slots, book/cancel appointments, pay via **Stripe** or **Razorpay**, and generate printable **PDF Appointment Receipts**
+- **Resilience:** Global React ErrorBoundary, custom `404` page, automatic `401` session expiration handling
 
 ### Admin & Doctor Panel (`admin/`)
-- **Admin Dashboard:** Add new doctors with image upload, view all doctors, toggle doctor availability, inspect all appointments, and cancel bookings
-- **Doctor Dashboard:** View personal appointment queue, mark appointments completed or cancelled, track earnings, toggle availability, and update profile
+- **Role-Based Route Guards:** Strict Admin vs Doctor routing with automatic role redirects
+- **Analytics Dashboards:** Interactive SVG **Status Breakdown Donut Chart** (Completed / Upcoming / Cancelled) and **Bookings & Revenue by Speciality** bar chart, plus KPI cards
+- **Appointments Management:** Live search, status filter tabs (`All`, `Upcoming`, `Completed`, `Cancelled`), pagination, and **CSV Export**
+- **Doctor Management:** Add doctors with Cloudinary image upload, toggle availability, and update doctor profiles
 
 ### Backend API (`backend/`)
-- Role-based **JWT authentication** (`authUser`, `authDoctor`, `authAdmin`)
-- Password hashing with **bcrypt** and input validation with **validator**
-- Image upload handling via **Multer** + **Cloudinary**
-- Payment order creation and verification with **Stripe** and **Razorpay**
+- **Atomic Slot Booking:** Uses MongoDB `findOneAndUpdate` to prevent race conditions / double-booked time slots, with automatic slot release on cancellation (patient, doctor, **and** admin)
+- **Auth & Security:** Structured JWT tokens with `7d` expiry (`authUser`, `authDoctor`, `authAdmin`), bcrypt hashing, custom security headers, sliding-window rate limiting (`429` + `Retry-After`), request validation (`400`), proper HTTP status codes (`400/401/403/404/409/429/500`), and centralized error handling
+- **Lazy Payment Init:** Stripe and Razorpay initialize lazily so missing keys never crash server startup
+- **Docs & Health:** OpenAPI 3.0 spec at `/api-docs/openapi.json`, interactive **Swagger UI** at `/api-docs`, and health check at `/api/health`
+- **Automated Tests:** Built-in Node test suite (`npm test` inside `backend/`)
 
 ---
 
@@ -29,90 +31,48 @@ A full-stack **MERN** healthcare appointment booking platform built as a three-a
 
 | Layer | Technologies |
 | --- | --- |
-| **Frontend & Admin** | React 18, Vite 5, Tailwind CSS 3, React Router v6, Axios, React Toastify |
-| **Backend** | Node.js (ESM), Express 4, MongoDB, Mongoose 8 |
-| **Auth & Security** | JWT (`jsonwebtoken`), bcrypt, validator, CORS |
+| **Frontend & Admin** | React 18, Vite 5, Tailwind CSS 3, React Router v6, Axios, React Toastify, custom SVG Analytics |
+| **Backend** | Node.js (ESM), Express 4, MongoDB, Mongoose 8, OpenAPI 3.0 |
+| **Auth & Security** | JWT (`jsonwebtoken`), bcrypt, validator, security headers, rate limiter |
 | **Media & Payments** | Multer, Cloudinary, Stripe, Razorpay |
-| **Deployment Config** | Vercel (`vercel.json` in `frontend/` and `admin/`) |
+| **Containers & Tests** | Docker, Docker Compose, Node built-in test runner (`node --test`) |
 
 ---
 
-## Project Structure
+## Local Setup
 
-```text
-Prescripto/
-├── frontend/          # Patient-facing React + Vite web app
-│   ├── src/
-│   │   ├── components/
-│   │   ├── context/
-│   │   └── pages/     # Home, Doctors, Appointment, MyAppointments, MyProfile, Verify, Login, About, Contact
-│   └── package.json
-├── admin/             # Admin & Doctor React + Vite dashboard
-│   ├── src/
-│   │   ├── components/
-│   │   ├── context/   # AdminContext, DoctorContext, AppContext
-│   │   └── pages/     # Admin/* and Doctor/* views + Login
-│   └── package.json
-└── backend/           # Express + MongoDB REST API
-    ├── config/        # mongodb.js, cloudinary.js
-    ├── controllers/   # userController, doctorController, adminController
-    ├── middleware/    # authUser, authDoctor, authAdmin, multer
-    ├── models/        # userModel, doctorModel, appointmentModel
-    ├── routes/        # userRoute, doctorRoute, adminRoute
-    ├── server.js
-    └── package.json
+### Option A — Standard Local Run
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/tilak2276/Prescripto.git
+   cd Prescripto
+   ```
+2. Configure `.env` files in `backend/`, `frontend/`, and `admin/` (never commit real secrets — `.env` is gitignored in all three packages).
+3. Start each app in separate terminals:
+   ```bash
+   cd backend && npm install && npm run server
+   cd frontend && npm install && npm run dev
+   cd admin && npm install && npm run dev
+   ```
+4. Visit `/api-docs` on `http://localhost:4000/api-docs` for Swagger API docs, and `/api/health` for health checks.
+
+### Option B — Docker Compose
+```bash
+docker compose up --build
+```
+- Backend API: `http://localhost:4000`
+- Patient Portal: `http://localhost:5173`
+- Admin & Doctor Panel: `http://localhost:5174`
+
+### Running Tests
+```bash
+cd backend
+npm test
 ```
 
 ---
 
-## API Endpoints
-
-Base URL: `http://localhost:4000` (default)
-
-### User (`/api/user`)
-| Method | Endpoint | Auth | Description |
-| --- | --- | --- | --- |
-| `POST` | `/register` | Public | Register a new patient account |
-| `POST` | `/login` | Public | Log in as a patient |
-| `GET` | `/get-profile` | User | Fetch logged-in user's profile |
-| `POST` | `/update-profile` | User | Update profile (supports `image` upload) |
-| `POST` | `/book-appointment` | User | Book an appointment slot |
-| `GET` | `/appointments` | User | List patient's appointments |
-| `POST` | `/cancel-appointment` | User | Cancel an appointment |
-| `POST` | `/payment-razorpay` | User | Create a Razorpay payment order |
-| `POST` | `/verifyRazorpay` | User | Verify a Razorpay payment |
-| `POST` | `/payment-stripe` | User | Create a Stripe checkout session |
-| `POST` | `/verifyStripe` | User | Verify a Stripe payment |
-
-### Doctor (`/api/doctor`)
-| Method | Endpoint | Auth | Description |
-| --- | --- | --- | --- |
-| `GET` | `/list` | Public | List available doctors |
-| `POST` | `/login` | Public | Log in as a doctor |
-| `GET` | `/appointments` | Doctor | List doctor's appointments |
-| `POST` | `/complete-appointment` | Doctor | Mark an appointment as completed |
-| `POST` | `/cancel-appointment` | Doctor | Cancel an appointment |
-| `POST` | `/change-availability` | Doctor | Toggle doctor availability |
-| `GET` | `/dashboard` | Doctor | Fetch doctor dashboard metrics |
-| `GET` | `/profile` | Doctor | Fetch doctor's profile |
-| `POST` | `/update-profile` | Doctor | Update doctor's profile |
-
-### Admin (`/api/admin`)
-| Method | Endpoint | Auth | Description |
-| --- | --- | --- | --- |
-| `POST` | `/login` | Public | Log in as admin |
-| `POST` | `/add-doctor` | Admin | Add a new doctor (supports `image` upload) |
-| `GET` | `/all-doctors` | Admin | List all doctors |
-| `POST` | `/change-availability` | Admin | Toggle a doctor's availability |
-| `GET` | `/appointments` | Admin | List all appointments |
-| `POST` | `/cancel-appointment` | Admin | Cancel an appointment |
-| `GET` | `/dashboard` | Admin | Fetch admin dashboard metrics |
-
----
-
 ## Environment Variables
-
-> **Note:** Never commit real credentials to a public repository. `.env` is ignored in `backend/.gitignore`, `frontend/.gitignore`, and `admin/.gitignore`.
 
 ### `backend/.env`
 ```env
@@ -140,41 +100,6 @@ VITE_RAZORPAY_KEY_ID=your_razorpay_key_id
 ```env
 VITE_BACKEND_URL=http://localhost:4000
 ```
-
----
-
-## Local Setup
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/tilak2276/Prescripto.git
-   cd Prescripto
-   ```
-
-2. **Install dependencies and start each app** (in separate terminals)
-
-   **Backend:**
-   ```bash
-   cd backend
-   npm install
-   npm run server   # uses nodemon (or `npm start` for node)
-   ```
-
-   **Frontend (Patient Portal):**
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   ```
-
-   **Admin & Doctor Panel:**
-   ```bash
-   cd admin
-   npm install
-   npm run dev
-   ```
-
-3. Open the local Vite URLs printed in your terminals (and ensure `VITE_BACKEND_URL` points to your running backend).
 
 ---
 

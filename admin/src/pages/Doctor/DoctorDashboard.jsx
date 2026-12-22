@@ -1,80 +1,133 @@
-import React from 'react'
-import { useContext } from 'react'
-import { useEffect } from 'react'
-import { DoctorContext } from '../../context/DoctorContext'
-import { assets } from '../../assets/assets'
-import { AppContext } from '../../context/AppContext'
+import React, { useContext, useEffect } from "react";
+import { DoctorContext } from "../../context/DoctorContext";
+import { assets } from "../../assets/assets";
+import { AppContext } from "../../context/AppContext";
+import { StatusDonutChart } from "../../components/AnalyticsCharts";
 
 const DoctorDashboard = () => {
-
-  const { dToken, dashData, getDashData, cancelAppointment, completeAppointment } = useContext(DoctorContext)
-  const { slotDateFormat, currency } = useContext(AppContext)
-
+  const {
+    dToken,
+    dashData,
+    getDashData,
+    cancelAppointment,
+    completeAppointment,
+  } = useContext(DoctorContext);
+  const { slotDateFormat, currency } = useContext(AppContext);
 
   useEffect(() => {
-
     if (dToken) {
-      getDashData()
+      getDashData();
     }
+  }, [dToken]);
 
-  }, [dToken])
+  if (!dashData) return null;
 
-  return dashData && (
-    <div className='m-5'>
+  const status = dashData.analytics?.statusBreakdown || {
+    completed: 0,
+    upcoming: 0,
+    cancelled: 0,
+  };
 
-      <div className='flex flex-wrap gap-3'>
-        <div className='flex items-center gap-2 bg-white p-4 min-w-52 rounded border-2 border-gray-100 cursor-pointer hover:scale-105 transition-all'>
-          <img className='w-14' src={assets.earning_icon} alt="" />
+  return (
+    <div className="m-5 flex flex-col gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="flex items-center gap-3 bg-white p-4 rounded-xl border border-gray-200">
+          <img className="w-12" src={assets.earning_icon} alt="Earnings" />
           <div>
-            <p className='text-xl font-semibold text-gray-600'>{currency} {dashData.earnings}</p>
-            <p className='text-gray-400'>Earnings</p>
+            <p className="text-xl font-semibold text-gray-800">
+              {currency || "₹"}
+              {dashData.earnings}
+            </p>
+            <p className="text-xs text-gray-500">Earnings</p>
           </div>
         </div>
-        <div className='flex items-center gap-2 bg-white p-4 min-w-52 rounded border-2 border-gray-100 cursor-pointer hover:scale-105 transition-all'>
-          <img className='w-14' src={assets.appointments_icon} alt="" />
+        <div className="flex items-center gap-3 bg-white p-4 rounded-xl border border-gray-200">
+          <img
+            className="w-12"
+            src={assets.appointments_icon}
+            alt="Appointments"
+          />
           <div>
-            <p className='text-xl font-semibold text-gray-600'>{dashData.appointments}</p>
-            <p className='text-gray-400'>Appointments</p>
+            <p className="text-xl font-semibold text-gray-800">
+              {dashData.appointments}
+            </p>
+            <p className="text-xs text-gray-500">Appointments</p>
           </div>
         </div>
-        <div className='flex items-center gap-2 bg-white p-4 min-w-52 rounded border-2 border-gray-100 cursor-pointer hover:scale-105 transition-all'>
-          <img className='w-14' src={assets.patients_icon} alt="" />
+        <div className="flex items-center gap-3 bg-white p-4 rounded-xl border border-gray-200">
+          <img className="w-12" src={assets.patients_icon} alt="Patients" />
           <div>
-            <p className='text-xl font-semibold text-gray-600'>{dashData.patients}</p>
-            <p className='text-gray-400'>Patients</p></div>
+            <p className="text-xl font-semibold text-gray-800">
+              {dashData.patients}
+            </p>
+            <p className="text-xs text-gray-500">Patients</p>
+          </div>
         </div>
       </div>
 
-      <div className='bg-white'>
-        <div className='flex items-center gap-2.5 px-4 py-4 mt-10 rounded-t border'>
-          <img src={assets.list_icon} alt="" />
-          <p className='font-semibold'>Latest Bookings</p>
+      <StatusDonutChart
+        completed={status.completed}
+        upcoming={status.upcoming}
+        cancelled={status.cancelled}
+      />
+
+      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+        <div className="flex items-center gap-2.5 px-5 py-4 border-b border-gray-200">
+          <img src={assets.list_icon} alt="" className="w-5" />
+          <p className="font-semibold text-gray-800 text-sm">Latest Bookings</p>
         </div>
 
-        <div className='pt-4 border border-t-0'>
-          {dashData.latestAppointments.slice(0, 5).map((item, index) => (
-            <div className='flex items-center px-6 py-3 gap-3 hover:bg-gray-100' key={index}>
-              <img className='rounded-full w-10' src={item.userData.image} alt="" />
-              <div className='flex-1 text-sm'>
-                <p className='text-gray-800 font-medium'>{item.userData.name}</p>
-                <p className='text-gray-600 '>Booking on {slotDateFormat(item.slotDate)}</p>
+        <div className="divide-y divide-gray-100">
+          {dashData.latestAppointments.slice(0, 6).map((item) => (
+            <div
+              className="flex items-center px-5 py-3 gap-3 hover:bg-gray-50"
+              key={item._id}
+            >
+              <img
+                className="rounded-full w-10 h-10 object-cover bg-indigo-50"
+                src={item.userData.image}
+                alt={item.userData.name}
+              />
+              <div className="flex-1 text-sm min-w-0">
+                <p className="text-gray-800 font-medium truncate">
+                  {item.userData.name}
+                </p>
+                <p className="text-gray-500 text-xs">
+                  Booking on {slotDateFormat(item.slotDate)} · {item.slotTime}
+                </p>
               </div>
-              {item.cancelled
-                ? <p className='text-red-400 text-xs font-medium'>Cancelled</p>
-                : item.isCompleted
-                  ? <p className='text-green-500 text-xs font-medium'>Completed</p>
-                  : <div className='flex'>
-                    <img onClick={() => cancelAppointment(item._id)} className='w-10 cursor-pointer' src={assets.cancel_icon} alt="" />
-                    <img onClick={() => completeAppointment(item._id)} className='w-10 cursor-pointer' src={assets.tick_icon} alt="" />
-                  </div>
-              }
+              {item.cancelled ? (
+                <span className="text-red-500 bg-red-50 px-2.5 py-1 rounded-full text-xs font-medium">
+                  Cancelled
+                </span>
+              ) : item.isCompleted ? (
+                <span className="text-green-600 bg-green-50 px-2.5 py-1 rounded-full text-xs font-medium">
+                  Completed
+                </span>
+              ) : (
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    onClick={() => cancelAppointment(item._id)}
+                    aria-label="Cancel appointment"
+                  >
+                    <img className="w-9" src={assets.cancel_icon} alt="Cancel" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => completeAppointment(item._id)}
+                    aria-label="Complete appointment"
+                  >
+                    <img className="w-9" src={assets.tick_icon} alt="Complete" />
+                  </button>
+                </div>
+              )}
             </div>
           ))}
         </div>
       </div>
-
     </div>
-  )
-}
+  );
+};
 
-export default DoctorDashboard
+export default DoctorDashboard;

@@ -1,0 +1,145 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Prescripto REST API",
+    "version": "1.1.0",
+    "description": "Doctor appointment booking platform API supporting Patient, Doctor, and Admin roles with atomic slot booking, JWT auth, Cloudinary uploads, and Stripe/Razorpay payments."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:4000",
+      "description": "Local server"
+    }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "summary": "Health check",
+        "responses": {
+          "200": {
+            "description": "Service is healthy"
+          }
+        }
+      }
+    },
+    "/api/user/register": {
+      "post": {
+        "summary": "Register a patient account",
+        "tags": [
+          "User"
+        ],
+        "responses": {
+          "201": {
+            "description": "Created + JWT token"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "409": {
+            "description": "Email already exists"
+          }
+        }
+      }
+    },
+    "/api/user/login": {
+      "post": {
+        "summary": "Log in as patient",
+        "tags": [
+          "User"
+        ],
+        "responses": {
+          "200": {
+            "description": "JWT token"
+          },
+          "401": {
+            "description": "Invalid credentials"
+          }
+        }
+      }
+    },
+    "/api/user/book-appointment": {
+      "post": {
+        "summary": "Atomically reserve a doctor time slot",
+        "tags": [
+          "User"
+        ],
+        "responses": {
+          "201": {
+            "description": "Booked"
+          },
+          "400": {
+            "description": "Invalid input or doctor unavailable"
+          },
+          "409": {
+            "description": "Slot already booked"
+          }
+        }
+      }
+    },
+    "/api/user/appointments": {
+      "get": {
+        "summary": "List logged-in patient appointments",
+        "tags": [
+          "User"
+        ],
+        "responses": {
+          "200": {
+            "description": "Appointments array"
+          }
+        }
+      }
+    },
+    "/api/doctor/list": {
+      "get": {
+        "summary": "Public list of doctors",
+        "tags": [
+          "Doctor"
+        ],
+        "responses": {
+          "200": {
+            "description": "Doctors array"
+          }
+        }
+      }
+    },
+    "/api/doctor/dashboard": {
+      "get": {
+        "summary": "Doctor metrics and status analytics",
+        "tags": [
+          "Doctor"
+        ],
+        "responses": {
+          "200": {
+            "description": "Dashboard data"
+          }
+        }
+      }
+    },
+    "/api/admin/dashboard": {
+      "get": {
+        "summary": "Admin KPIs, status breakdown, and speciality revenue analytics",
+        "tags": [
+          "Admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "Dashboard analytics"
+          }
+        }
+      }
+    },
+    "/api/admin/add-doctor": {
+      "post": {
+        "summary": "Add a doctor with Cloudinary image upload",
+        "tags": [
+          "Admin"
+        ],
+        "responses": {
+          "201": {
+            "description": "Doctor added"
+          }
+        }
+      }
+    }
+  }
+}

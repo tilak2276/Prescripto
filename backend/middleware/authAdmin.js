@@ -1,21 +1,34 @@
-import jwt from "jsonwebtoken"
+import jwt from "jsonwebtoken";
 
-// admin authentication middleware
 const authAdmin = async (req, res, next) => {
-    try {
-        const { atoken } = req.headers
-        if (!atoken) {
-            return res.json({ success: false, message: 'Not Authorized Login Again' })
-        }
-        const token_decode = jwt.verify(atoken, process.env.JWT_SECRET)
-        if (token_decode !== process.env.ADMIN_EMAIL + process.env.ADMIN_PASSWORD) {
-            return res.json({ success: false, message: 'Not Authorized Login Again' })
-        }
-        next()
-    } catch (error) {
-        console.log(error)
-        res.json({ success: false, message: error.message })
+  try {
+    const token =
+      req.headers.atoken || req.headers.authorization?.replace(/^Bearer\s+/i, "");
+    if (!token) {
+      return res
+        .status(401)
+        .json({ success: false, message: "Not Authorized. Please log in again." });
     }
-}
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const isValidStructured =
+      decoded &&
+      typeof decoded === "object" &&
+      decoded.role === "admin" &&
+      decoded.email === process.env.ADMIN_EMAIL;
+
+    if (!isValidStructured) {
+      return res
+        .status(403)
+        .json({ success: false, message: "Admin access required." });
+    }
+    next();
+  } catch (error) {
+    const msg =
+      error.name === "TokenExpiredError"
+        ? "Session expired. Please log in again."
+        : "Invalid admin token.";
+    return res.status(401).json({ success: false, message: msg });
+  }
+};
 
 export default authAdmin;
